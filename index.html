@@ -445,8 +445,61 @@ function vGate(){if(!gate)return '';const act=activeRoots(),over=set.cap>0&&act.
 let cdel=null,viewOpen=false,dragId=null;
 function vCdel(){const n=cdel&&byId(cdel);if(!n)return '';const k=subtree(n.id).length-1;return '<div class="mbg" data-a="cdel-x"><div class="mdl" role="alertdialog" aria-modal="true" aria-label="Delete task" data-a="noop"><header><h2>Delete “'+esc(n.t.slice(0,60))+'”?</h2><span class="mute small">This also deletes the '+k+' tasks inside it. You can undo for a few seconds afterwards.</span></header><div class="acts" style="padding:12px 18px;margin:0"><button class="btn pri" data-a="del" data-id="'+esc(n.id)+'" style="background:#c2412d;border-color:#c2412d">Delete '+(k+1)+' tasks</button><button class="btn ghost" data-a="cdel-x">Cancel</button></div></div></div>'}
 function exportData(){const data={app:'Taskwell',version:1,exported:new Date().toISOString(),items:S.items,tpl:S.tpl,settings:set};const b=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='taskwell-backup-'+today()+'.json';document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);ls.set('lastBackup',Date.now());render();toast('Backup saved to your downloads')}
-function importData(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.items))throw 0;snap();S=norm({items:d.items,tpl:Array.isArray(d.tpl)?d.tpl:[]});if(d.settings&&typeof d.settings==='object'){Object.assign(set,d.settings);saveSet()}save();toast('Backup loaded: '+S.items.length+' tasks and ideas',true)}catch(e){toast('That file isn’t a Taskwell backup')}};r.readAsText(file)}
+function importData(file){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.items))throw 0;if(d.kind==='sync'){syncMerge(d);return}snap();S=norm({items:d.items,tpl:Array.isArray(d.tpl)?d.tpl:[]});if(d.settings&&typeof d.settings==='object'){Object.assign(set,d.settings);saveSet()}save();toast('Backup loaded: '+S.items.length+' tasks and ideas',true)}catch(e){toast('That file isn’t a Taskwell backup')}};r.readAsText(file)}
 const pad=n=>String(n).padStart(2,'0');
+/* ---------- move between devices (sync file) ---------- */
+// Each task, idea and template carries mt (last changed). Deletes are kept as tombstones,
+// so a sync file can be merged both ways: newer change wins, deletes carry over.
+const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+const syncKey=(x,t)=>(t?'t:':'')+x.id;
+function syncHash(x){const o={...x};delete o.mt;delete o.sh;return fnv(JSON.stringify(o))}
+function syncAll(){return [...S.items.map(x=>[syncKey(x),x]),...S.tpl.filter(t=>t&&t.id).map(t=>[syncKey(t,1),t])]}
+function syncBaseNow(){const b={};for(const [k,x] of syncAll())b[k]=syncHash(x);ls.set('sync.base',b)}
+function syncTrack(){let b=ls.get('sync.base',null);if(!b){syncBaseNow();return}
+ const now=Date.now(),tomb=ls.get('sync.tomb',{})||{},nb={};let tc=false;
+ for(const [k,x] of syncAll()){const h=syncHash(x);if(b[k]!==h)x.mt=now;nb[k]=h;if(tomb[k]){delete tomb[k];tc=true}}
+ for(const k in b)if(!(k in nb)){tomb[k]=now;tc=true}
+ if(tc)ls.set('sync.tomb',tomb);ls.set('sync.base',nb)}
+function devId(){let d=ls.get('devId','');if(!d){d=uidg();ls.set('devId',d)}return d}
+const isDesk=()=>!!(window.__TAURI__&&window.__TAURI__.core);
+function devName(){if(isDesk())return 'Windows app';return /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?'phone':'browser'}
+function syncFile(){syncTrack();const tomb=ls.get('sync.tomb',{})||{},cut=Date.now()-180*864e5;for(const k in tomb)if(tomb[k]<cut)delete tomb[k];ls.set('sync.tomb',tomb);
+ return {app:'Taskwell',kind:'sync',version:1,dev:devId(),devName:devName(),exported:new Date().toISOString(),items:S.items.map(strip),tpl:S.tpl.filter(t=>!t.b).map(strip),tomb}}
+async function syncSend(){const d=syncFile(),js=JSON.stringify(d),st=new Date(),nm='taskwell-sync-'+(devName()==='phone'?'phone':'computer')+'-'+today()+'-'+pad(st.getHours())+pad(st.getMinutes())+'.json';
+ ls.set('sync.sent',Date.now());
+ if(isDesk()){try{await window.__TAURI__.core.invoke('sync_send',{json:js,name:nm});render();toast('Sync file saved in Downloads. Send it to your phone: right-click it and pick Share, or drag it into Slack or Drive.');return}catch(e){}}
+ const f=new File([js],nm,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Taskwell sync'});render();toast('Sent. On the other device, open Taskwell and get it.');return}catch(e){if(e&&e.name==='AbortError'){render();return}}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([js],{type:'application/json'}));a.download=nm;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);render();toast('Sync file saved to your downloads. Move it to the other device and get it there.')}
+// Merge another device's sync file into this one. Returns a short summary, or '' if it isn't a sync file.
+function syncMerge(d,quiet){if(!d||d.app!=='Taskwell'||!Array.isArray(d.items))return '';
+ if(d.dev&&d.dev===devId()){if(!quiet)toast('That sync file came from this device, so there’s nothing new in it.');return 'self'}
+ if(readOnly){toast('You can look but not change this list');return 'ro'}
+ syncTrack();const tomb={...(ls.get('sync.tomb',{})||{})};for(const k in (d.tomb||{})){const v=+d.tomb[k]||0;if(v>(tomb[k]||0))tomb[k]=v}
+ const mt=x=>+x.mt||+x.at||0;let nNew=0,nUpd=0,nDel=0;
+ const run=(loc,rem,t)=>{const L=new Map(loc.map(x=>[x.id,x])),R=new Map((rem||[]).filter(x=>x&&x.id).map(x=>[x.id,x])),out=[];
+  for(const id of new Set([...L.keys(),...R.keys()])){const l=L.get(id),r=R.get(id),k=(t?'t:':'')+id;let p=!l?r:!r?l:(mt(r)>mt(l)?r:l);
+   if(tomb[k]&&tomb[k]>=mt(p)){if(l)nDel++;continue}
+   if(!l)nNew++;else if(p===r&&syncHash(r)!==syncHash(l))nUpd++;
+   out.push(p===l?l:{...r,sh:l?!!l.sh:false})}
+  return out};
+ const before=JSON.stringify(S);const items=run(S.items,d.items,0),tpl=[...S.tpl.filter(t=>t.b),...run(S.tpl.filter(t=>!t.b),d.tpl,1)];
+ const ids=new Set(items.map(i=>i.id));for(const i of items)if(i.p&&!ids.has(i.p)){i.p=null;i.o=0}
+ undoStack.push(before);if(undoStack.length>30)undoStack.shift();
+ S={items,tpl};ls.set('sync.tomb',tomb);syncBaseNow();
+ ls.set('sync.got',{at:Date.now(),from:d.devName||'another device'});save();
+ const parts=[];if(nNew)parts.push(nNew+' new');if(nUpd)parts.push(nUpd+' changed');if(nDel)parts.push(nDel+' removed');
+ const msg='Synced with your '+(d.devName||'other device')+': '+(parts.length?parts.join(', '):'already up to date');toast(msg,parts.length>0);return msg}
+function syncText(txt,quiet){let d;try{d=JSON.parse(txt)}catch(e){if(!quiet)toast('That file isn’t a Taskwell file');return ''}
+ if(d&&d.kind==='sync')return syncMerge(d,quiet);if(!quiet)toast('That’s a backup file, not a sync file. Load it under Backup instead.');return ''}
+function syncGet(file){const r=new FileReader();r.onload=()=>syncText(r.result);r.readAsText(file)}
+// Windows app: called when a sync file shows up in Downloads.
+window.twSyncIn=function(txt){return syncText(txt,true)};
+// Phone: a file shared into Taskwell from Files, Drive, Slack or Quick Share.
+async function readSyncInbox(){try{const u=new URL(location.href);if(!u.searchParams.has('synced'))return;u.searchParams.delete('synced');history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams:'')+u.hash);
+ if(!('caches' in window))return;const c=await caches.open('tw-inbox'),ks=await c.keys();if(!ks.length){toast('Couldn’t read the shared file. Try Get from other device in Settings.');return}
+ for(const k of ks){const r=await c.match(k);if(r)syncText(await r.text());await c.delete(k)}}catch(e){}}
+function syncWhen(t){return t?new Date(t).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):''}
 const planOf=n=>n&&n.plan||'';
 function addDays(k,d){const x=new Date(k+'T00:00');x.setDate(x.getDate()+d);return dayKey(x)}
 function planLbl(k,long){if(!k)return '';const t=today(),d=new Date(k+'T00:00');if(k===t)return 'Today';if(k===addDays(t,1))return 'Tomorrow';if(k===addDays(t,-1))return 'Yesterday';const diff=daysTo(d);if(!long&&diff>0&&diff<7)return d.toLocaleDateString(undefined,{weekday:'short'});return d.toLocaleDateString(undefined,long?{weekday:'long',month:'short',day:'numeric'}:{month:'short',day:'numeric'})}
@@ -534,7 +587,7 @@ function snap(){undoStack.push(JSON.stringify(S));if(undoStack.length>30)undoSta
 const strip=x=>{const o={...x};delete o.sh;return o};
 function split(){return{priv:{items:S.items.filter(i=>!i.sh).map(strip),tpl:S.tpl.filter(t=>!t.sh).map(strip)},sh:{items:S.items.filter(i=>i.sh).map(strip),tpl:S.tpl.filter(t=>t.sh).map(strip)}}}
 function merge(){const a=norm(privData||{}),b=norm(shData||{});S={items:[...a.items.map(i=>({...i,sh:false})),...b.items.map(i=>({...i,sh:true}))],tpl:[...a.tpl.map(t=>({...t,sh:false})),...b.tpl.map(t=>({...t,sh:true}))]}}
-function save(){const sp=split();ls.set('local.priv',sp.priv);ls.set('local.sh',sp.sh);if(!privRef&&!shRef){render();return}pending=true;clearTimeout(saveT);saveT=setTimeout(flush,500);render()}
+function save(){syncTrack();const sp=split();ls.set('local.priv',sp.priv);ls.set('local.sh',sp.sh);if(!privRef&&!shRef){render();return}pending=true;clearTimeout(saveT);saveT=setTimeout(flush,500);render()}
 async function flush(){if(saving){again=true;return}saving=true;const sp=split(),jp=JSON.stringify(sp.priv),js=JSON.stringify(sp.sh);
  try{if(privRef&&jp!==lastPriv){await privRef.set(JSON.parse(jp));lastPriv=jp}if(shRef&&js!==lastSh){await shRef.set(JSON.parse(js));lastSh=js}status=privRef?'Saved':'Shared tasks saved. Your own tasks are saved on this device only'}
  catch(e){if(e&&e.code==='invalid_argument'){readOnly=true;status='You can look but not change this list'}else if(e&&e.code==='quota_exceeded'){status='Storage is full, delete some old tasks'}else status='Couldn’t save just now, will try again on your next change'}
@@ -785,6 +838,7 @@ function vSettings(){const box=(t,sub,body)=>'<section class="sbox"><h3>'+t+'</h
  +box('Focus','',row_('When the app opens',sel_('openOn',[['overview','Overview'],['tasks','Tasks']]))+chk_('openNew','Open a task’s details right after you add it')+row_('Active level 1 task limit',sel_('cap',nums([[0,'No limit'],1,2,3,4,5,6,8,10])))+'<p class="mute small" style="margin:0 0 4px">When you’re at the limit, starting another asks you to park one first.</p>'+row_('Work timer',sel_('work',[[0,'Off'],[15,'15 min'],[25,'25 min'],[45,'45 min'],[60,'60 min']]))+row_('Break after',sel_('brk',[[0,'No break'],[5,'5 min'],[10,'10 min'],[15,'15 min']]))+row_('Up next bar',sel_('upN',[[0,'Off'],[1,'1 task'],[2,'2 tasks'],[3,'3 tasks']])))
  +box('Display','',row_('Theme',sel_('theme',[['system','Match my device'],['light','Light'],['dark','Dark']]))+row_('Text size',sel_('size',[['s','Small'],['m','Medium'],['l','Large'],['xl','Extra large']]))+chk_('cb','Colour-blind-friendly colours')+chk_('hideDone','Hide finished tasks')+row_('Auto-archive finished level 1 tasks',sel_('autoArc',[[0,'Off'],[7,'After 7 days'],[14,'After 14 days'],[30,'After 30 days']]))+chk_('wprog','Hard tasks count more in progress bars (easy 1, medium 2, hard 3)')+(Object.keys(set.introOff||{}).length?'<div class="acts"><button class="btn sm" data-a="introon">Show page tips again</button></div>':'')+row_('Levels open at start',sel_('openDepth',[[0,'Remember where I was'],[1,'Level 1 only'],[2,'Down to level 2'],[3,'Down to level 3'],[99,'Everything']])))
  +(!sample?'':box('AI assistant','',chk_('ai','Use AI (write-ups, suggestions and the Assistant)')+row_('The assistant can',sel_('aiMode',[['all','Make any change'],['add','Add and tick off only'],['none','Only suggest']]))+row_('Breakdowns',sel_('aiDetail',[['short','Short (2 to 4)'],['normal','Normal (3 to 6)'],['detailed','Detailed (5 to 8)']]))))
+ +(window.claude?'':box('Move between phone and computer','Until sign-in exists, each device keeps its own tasks. Send a sync file from one device and get it on the other. Changes from both sides are kept. If the same task changed on both, the newer change wins, and deleted tasks are removed on both.','<div class="acts"><button class="btn sm pri" data-a="syncsend">Send to other device</button><label class="btn sm" style="cursor:pointer">Get from other device<input type="file" id="syncget" accept=".json,application/json,text/plain" hidden></label></div>'+'<p class="mute small" style="margin:6px 0 0">'+(isDesk()?'On this computer: Send saves the file in Downloads and shows it, so you can right-click it and pick Share (Quick Share) or drag it into Slack or Drive. Files from your phone that land in Downloads are picked up by themselves, or drop one on this window.':devName()==='phone'?'Send opens the share menu: pick Quick Share, Drive or Slack. To get a file, tap Get, or share the file to Taskwell from Files, Drive or Slack.':'Send saves a sync file to your downloads. Get one with the button, or drop it on this page.')+'</p>'+'<p class="mute small" style="margin:4px 0 0">'+[ls.get('sync.sent',0)?'Last sent '+syncWhen(ls.get('sync.sent',0))+'.':'',ls.get('sync.got',null)?'Last got from your '+esc(ls.get('sync.got').from)+' '+syncWhen(ls.get('sync.got').at)+'.':''].filter(Boolean).join(' ')+'</p>'))
  +(window.claude?'':box('Backup',db?'Your tasks are saved to your account. A backup file is an extra copy you keep.':'Everything is saved in this browser on this device. Save a backup file now and then, so nothing is lost if the browser data is cleared or you move to a new computer.','<div class="acts"><button class="btn sm pri" data-a="export">Save a backup file</button><label class="btn sm" style="cursor:pointer">Load a backup<input type="file" id="imp" accept=".json,application/json" hidden></label></div><p class="mute small" style="margin:6px 0 0">'+(ls.get('lastBackup',0)?'Last backup: '+new Date(ls.get('lastBackup',0)).toLocaleString()+'.':'No backup saved yet.')+' Loading a backup replaces what’s here now, and you can undo it.</p>'))
  +box('Simple view',set.kidStyle==='me'?'A calm view: your next three things and a card for each level 1 task. Tap any of them for details.':'A simpler view for children: today’s three jobs, a star jar and stickers. Turn it on on the child’s device. Their jar fills toward the reward you set under Rewards.',chk_('kid','Use simple view '+(db?'on this account':'on this device'))+row_('Style',sel_('kidStyle',[['kid','For kids'],['me','For me']]))+(set.kidStyle==='me'?'':row_('Grown-up PIN (optional)',inp_('kidPin','password','inputmode="numeric" maxlength="8" placeholder="None" autocomplete="new-password" style="width:120px"'))))
  +(!db?'':box('Account','',row_('Display name',inp_('name','text','maxlength="40" placeholder="'+esc(names[uid]||'Your name')+'"'))+chk_('defShare','New tasks start as Shared')+'<p class="small" style="margin:8px 0 0">Each account has its own private tasks, so use one email for home and another for work. Tasks marked Shared are seen and edited by everyone this page is shared with. Invite family or friends by email from the Share menu, as Editors, so you can share tasks with them.</p>'))
@@ -879,7 +933,7 @@ async function aiSplit(id){const n=byId(id);if(!sample||!n||aiBusy)return;aiBusy
 function applyTpl(tid,target,each){const t=allTpl().find(x=>x.id===tid);if(!t)return;snap();const n=target?byId(target):null;
  if(!n){const r=addItem(t.name,null);addSteps(t.steps,r.id)}else if(each&&kids(n.id).length){for(const c of kids(n.id))addSteps(t.steps,c.id)}else addSteps(t.steps,n.id);
  if(n)open[n.id]=true;save();toast('Added '+t.name,true)}
-const RO_OK=['aq-x','gofin','al-x','al-snz','al-open','notify','k-det','kd-x','k-edit','nxmore','capfab','capmode','introx','sortoff','pickdf','wk','sel-cal','export','cdel-x','view','tplrestore','remdis','g-x','k-grown','k-back','pin-go','pin-x','tmr','newjar','noop','mv-x','mv-tog','openp','tog','sel','close','skip','fx','hidedone','copytpl','tplx','pv-x','ask','chatclear','newtpl'];
+const RO_OK=['aq-x','gofin','al-x','al-snz','al-open','notify','k-det','kd-x','k-edit','nxmore','capfab','capmode','introx','sortoff','pickdf','wk','sel-cal','export','syncsend','cdel-x','view','tplrestore','remdis','g-x','k-grown','k-back','pin-go','pin-x','tmr','newjar','noop','mv-x','mv-tog','openp','tog','sel','close','skip','fx','hidedone','copytpl','tplx','pv-x','ask','chatclear','newtpl'];
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');const row=e.target.closest('.row');
  if(lpFired){lpFired=false;e.preventDefault();return}
  if(e.target.id==='renin')return;
@@ -991,6 +1045,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');cons
  case'plan':{const v=el.dataset.v,n=byId(id);setPlan(n,v==='x'?null:addDays(today(),+v));if(v!=='x')toast('Planned for '+planLbl(n.plan,true),true);break}
  case'ics':{e.preventDefault();const n=byId(id);if(!n)return;const b=new Blob([icsFor(n)],{type:'text/calendar'});const a2=document.createElement('a');a2.href=URL.createObjectURL(b);a2.download=(n.t.replace(/[^\w\- ]+/g,'').trim().slice(0,40)||'task')+'.ics';document.body.append(a2);a2.click();setTimeout(()=>{URL.revokeObjectURL(a2.href);a2.remove()},1500);toast('Calendar file saved. Open it to add the event.');break}
  case'export':exportData();break;
+ case'syncsend':syncSend();break;
  case'view':viewOpen=!viewOpen;render();break;
  case'remdis':{const d=ls.get('remDis',{})||{},tk=today();for(const k in d)if(d[k]!==tk)delete d[k];d[id]=tk;ls.set('remDis',d);paintRem();break}
  case'g-x':{const rv=gate&&gate.restore;gate=null;render();if(rv){const x=$('#newproj');if(x){x.value=rv;x.focus()}}break}
@@ -1011,6 +1066,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');cons
 document.addEventListener('change',e=>{const t=e.target,n=sel&&byId(sel);
  if(t.id==='pq-wrap'&&pasteQ){pasteQ.wrap=t.checked;const nm=$('#pq-name');if(nm)pasteQ.name=nm.value;render();return}
  if(t.dataset&&t.dataset.a==='sortby'){set.sortBy=t.value;saveSet();render();if(t.value)toast('Sorted '+SORTS.find(x=>x[0]===t.value)[1].toLowerCase()+'. Dragging now only puts tasks inside others.');return}
+ if(t.id==='syncget'&&t.files&&t.files[0]){syncGet(t.files[0]);t.value='';return}
  if(t.id==='imp'&&t.files&&t.files[0]){if(readOnly){toast('You can look but not change this list');return}importData(t.files[0]);t.value='';return}
  if(t.dataset&&t.dataset.into&&t.value&&!readOnly){const it=byId(t.dataset.into),par=byId(t.value);if(!it||!par)return;snap();it.k='task';it.p=par.id;it.o=nextO(par.id);it.at=Date.now();for(const x of subtree(it.id)){const y=byId(x);if(y)y.sh=!!par.sh}trail(it.id).forEach(x=>open[x.id]=true);open[par.id]=true;save();toast('Added inside “'+par.t.slice(0,40)+'”',true);return}
  if(t.dataset&&t.dataset.set){const k=t.dataset.set;let v=t.type==='checkbox'?t.checked:t.value;if(typeof set[k]==='number')v=+v;set[k]=v;if(k==='kid'&&v){grown=false;toast(set.kidStyle==='me'?'Simple view is on. Use Full view to come back.':'Simple view for kids is on. Use Grown-up view to come back.')}if(k==='openDepth')depthApplied=false;saveSet();if(k==='name'&&uid){names[uid]=v;people[uid]=v;if(peopleRef){try{const r=peopleRef.set({...people});r&&r.catch&&r.catch(()=>{})}catch(e){}}}render();return}
@@ -1112,7 +1168,9 @@ document.addEventListener('dragend',()=>{dragId=null;clearDrop();document.queryS
 setInterval(paintRem,60000);setInterval(checkAlarms,15000);setTimeout(checkAlarms,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAlarms()});
 setInterval(()=>{if(!tmr)return;const el=document.getElementById('tmrtxt');if(Date.now()>=tmr.end){if(tmr.phase==='work'){chime([660,880,1100]);if(set.brk){tmr={end:Date.now()+set.brk*60e3,phase:'break'};toast('Time for a '+set.brk+' minute break')}else{tmr=null;toast('Time’s up. Nice focus.')}}else{chime([880,660]);tmr=null;toast('Break’s over. Ready for the next one?')}render();return}if(el)el.textContent=tmrText()},1000);
 
-readAddUrl();render();connect();
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')&&!window.claude)e.preventDefault()});
+document.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||window.claude)return;e.preventDefault();if(!/\.json$/i.test(f.name)){toast('Drop a Taskwell sync or backup file here');return}const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(x){toast('That file isn’t a Taskwell file');return}if(d&&d.kind==='sync')syncMerge(d);else importData(f)};r.readAsText(f)});
+readAddUrl();render();connect();syncTrack();readSyncInbox();
 (async()=>{try{const c=window.claude;if(!c||!c.use)return;const [d,u,s]=await Promise.all([c.use('db'),c.use('user'),c.use('sample')]);db=d;user=u;sample=s;if(user&&user.id){try{uid=await user.id()}catch(e){}}
  if(user&&user.can){try{canWrite=await user.can('data.write')}catch(e){}}
  await connect();loadNames()}catch(e){render()}})();
