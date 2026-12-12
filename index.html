@@ -542,7 +542,7 @@ function render(){applyDisplay();if(rollover()|autoArchive())setTimeout(save,0);
  $('#n-ideas').innerHTML=IDEAS_IC+'<span>Ideas</span>'+(ideas().length?' <span class="count">'+ideas().length+'</span>':'');
  $('#aibtn').hidden=!aiOn();
  const ae=document.activeElement,keep=ae&&ae.id&&ae.tagName==='INPUT'?{id:ae.id,s:ae.selectionStart}:null;
- $('#main').innerHTML=set.kid&&!grown?vKids()+vPin()+vAlarm():(set.kid?'<div class="gbar"><div class="rem"><span class="t">'+(set.kidStyle==='me'?'Full view':'Grown-up view')+'</span><button class="btn sm" data-a="k-back">'+(set.kidStyle==='me'?'Back to simple view':'Back to kid view')+'</button></div></div>':'')+'<div id="rembox"></div>'+(prev?vPrev():'')+({overview:vOverview,tasks:vTasks,calendar:vCal,finished:vFinished,ideas:vInbox,templates:vTemplates,assistant:vAssistant,settings:vSettings}[r])()+vMv()+vGate()+vCdel()+vMbar()+vLpm()+vAlarm()+vPaste();
+ $('#main').innerHTML=set.kid&&!grown?vKids()+vPin()+vAlarm():(set.kid?'<div class="gbar"><div class="rem"><span class="t">'+(set.kidStyle==='me'?'Full view':'Grown-up view')+'</span><button class="btn sm" data-a="k-back">'+(set.kidStyle==='me'?'Back to simple view':'Back to kid view')+'</button></div></div>':'')+'<div id="rembox"></div>'+(prev?vPrev():'')+({overview:vOverview,tasks:vTasks,calendar:vCal,finished:vFinished,ideas:vInbox,templates:vTemplates,assistant:vAssistant,settings:vSettings}[r])()+vMv()+vGate()+vCdel()+vMbar()+vLpm()+vAlarm()+vPaste()+vAddQ();
  if(keep){const el=document.getElementById(keep.id);if(el&&el.tagName==='INPUT'){el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}
  paintRem();foot()}
 function foot(){$('#foot').textContent=(pending?'Saving… ':'')+status}
@@ -695,6 +695,22 @@ function vPaste(){if(!pasteQ)return '';const q=pasteQ,N=q.items.length,nest=q.it
  +'<div class="pql">'+q.items.slice(0,40).map(i=>'<div class="pqr" style="padding-left:'+(idea?0:i.d*18)+'px"><span class="lv" style="--c:'+lvc((root?(q.wrap?1:0):(q.depth||0)+1)+(idea?0:i.d))+'">'+(idea?'•':(root?(q.wrap?2:1):(q.depth||0)+2)+i.d)+'</span><span>'+esc(i.t)+(i.note?' <span class="mute small">(full text in notes)</span>':'')+'</span></div>').join('')+(N>40?'<p class="mute small">…and '+(N-40)+' more</p>':'')+'</div>'
  +(root?'<label class="pqwrap"><input type="checkbox" id="pq-wrap"'+(q.wrap?' checked':'')+'> Put them all inside one new task called <input class="f" id="pq-name" value="'+esc(q.name)+'" maxlength="120"></label>':'')
  +'<div class="acts" style="padding:12px 18px;margin:0"><button class="btn pri" data-a="pq-go">Make '+N+' '+(idea?'ideas':'tasks')+'</button><button class="btn" data-a="pq-one">Keep as one</button><button class="btn ghost" data-a="pq-x">Cancel</button></div></div></div>'}
+let addQ=null;
+function readAddUrl(){try{const u=new URL(location.href),P=u.searchParams,keys=['add','text','title','url','src'];if(!keys.some(k=>P.has(k)))return;
+ let t=(P.get('add')||P.get('text')||'').trim(),ti=(P.get('title')||'').trim(),url=(P.get('url')||'').trim();const src=(P.get('src')||'').trim().slice(0,60);
+ if(!url){const m=t.match(/https?:\/\/\S+/);if(m){url=m[0];const rest=t.replace(m[0],'').trim();t=rest}}
+ if(!t)t=ti;if(!t&&url)t=url;
+ keys.forEach(k=>P.delete(k));try{history.replaceState(null,'',u.pathname+(P.toString()?'?'+P:'')+u.hash)}catch(x){}
+ if(!t)return;addQ={t:t.slice(0,5000),url:okUrl(url)?url.slice(0,2000):'',src:src||(ti&&ti!==t?ti.slice(0,60):'')}}catch(e){}}
+function aqFrom(q){if(q.src)return q.src;try{return new URL(q.url).hostname.replace(/^www\./,'')}catch(e){return ''}}
+function vAddQ(){if(!addQ)return '';const q=addQ,N=parseList(q.t).length,from=aqFrom(q),rows=Math.min(8,Math.max(2,q.t.split('\n').length));
+ return '<div class="mbg" data-a="aq-x"><div class="mdl" role="dialog" aria-modal="true" aria-label="Add to Taskwell" data-a="noop"><header><h2>Add to Taskwell</h2>'+(from?'<span class="mute small">From '+esc(from)+'</span>':'')+'</header>'
+ +'<div style="padding:10px 18px 0"><textarea class="f" id="aq-t" rows="'+rows+'" style="width:100%;box-sizing:border-box" aria-label="Text to add">'+esc(q.t)+'</textarea>'+(q.url?'<p class="mute small" style="margin:6px 0 0">The link is saved with it.</p>':'')+'</div>'
+ +'<div class="acts" style="padding:12px 18px;margin:0;flex-wrap:wrap"><button class="btn pri" data-a="aq-idea">Save to Ideas</button><button class="btn" data-a="aq-in">Put inside a task…</button>'+(N>1?'<button class="btn" data-a="aq-list">Make '+N+' ideas</button>':'')+'<button class="btn ghost" data-a="aq-x">Cancel</button></div></div></div>'}
+function aqSave(into){const q=addQ;if(!q)return;const x=$('#aq-t'),t=String(x?x.value:q.t).trim();if(!t){toast('Nothing to add');return}addQ=null;snap();
+ const lines=t.split('\n').map(l=>l.trim()).filter(Boolean),name=lines[0].replace(/^(?:[-*•]+|\d{1,3}[.)])\s*/,'')||lines[0];
+ const n=addItem(name,null,'idea',set.defShare);if(lines.length>1||name.length>300)n.note=t;if(q.url)addLinks(n,[q.url]);save();
+ if(into){mv={id:n.id,q:''};render();setTimeout(()=>{const y=$('#mv-q');y&&y.focus()},0)}else toast('Added to Ideas',true)}
 function vMbar(){for(const id of [...msel])if(!byId(id))msel.delete(id);if(route()!=='tasks'||readOnly||(!msel.size&&!selMode))return '';const n=msel.size,ts=tops([...msel]),canOut=ts.some(id=>byId(id).p),dis=n?'':' disabled';
  return '<div class="mbar" role="toolbar" aria-label="Selected tasks"><b>'+(n?n+' selected':'Tap tasks to select')+'</b><button class="btn sm pri" data-a="m-into"'+dis+'>Move into…</button><button class="btn sm" data-a="m-out"'+(canOut?'':' disabled')+' title="Move out of the task they’re in (Shift+Tab)">← Level up</button><button class="btn sm" data-a="m-in"'+dis+' title="Put inside the task above (Tab)">→ Deeper</button><button class="btn sm" data-a="m-done"'+dis+'>Mark done</button><button class="btn sm" data-a="m-arc"'+dis+'>Archive</button><button class="btn sm" data-a="m-del"'+dis+'>Delete</button><button class="btn sm ghost" data-a="m-x">Cancel</button></div>'}
 function vInbox(){const is=ideas();
@@ -828,7 +844,7 @@ async function aiSplit(id){const n=byId(id);if(!sample||!n||aiBusy)return;aiBusy
 function applyTpl(tid,target,each){const t=allTpl().find(x=>x.id===tid);if(!t)return;snap();const n=target?byId(target):null;
  if(!n){const r=addItem(t.name,null);addSteps(t.steps,r.id)}else if(each&&kids(n.id).length){for(const c of kids(n.id))addSteps(t.steps,c.id)}else addSteps(t.steps,n.id);
  if(n)open[n.id]=true;save();toast('Added '+t.name,true)}
-const RO_OK=['gofin','al-x','al-snz','al-open','notify','k-det','kd-x','k-edit','nxmore','capfab','introx','sortoff','pickdf','wk','sel-cal','export','cdel-x','view','zoom','zoomout','tplrestore','remdis','g-x','k-grown','k-back','pin-go','pin-x','tmr','newjar','noop','mv-x','mv-tog','openp','tog','sel','close','skip','focus','hidedone','copytpl','tplx','pv-x','ask','chatclear','newtpl'];
+const RO_OK=['aq-x','gofin','al-x','al-snz','al-open','notify','k-det','kd-x','k-edit','nxmore','capfab','introx','sortoff','pickdf','wk','sel-cal','export','cdel-x','view','zoom','zoomout','tplrestore','remdis','g-x','k-grown','k-back','pin-go','pin-x','tmr','newjar','noop','mv-x','mv-tog','openp','tog','sel','close','skip','focus','hidedone','copytpl','tplx','pv-x','ask','chatclear','newtpl'];
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');const row=e.target.closest('.row');
  if(lpFired){lpFired=false;e.preventDefault();return}
  if(e.target.id==='renin')return;
@@ -855,6 +871,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');cons
  case'lpm-arc':archive([id]);break;
  case'm-arc':archive([...msel]);break;
  case'pq-x':if(e.target===el){pasteQ=null;render()}break;
+ case'aq-x':if(e.target===el){addQ=null;render()}break;
+ case'aq-idea':aqSave(false);break;
+ case'aq-in':aqSave(true);break;
+ case'aq-list':{const x=$('#aq-t'),t=x?x.value:addQ.t,items=parseList(t);if(items.length<2){aqSave(false);break}addQ=null;pasteQ={target:'capin',items,parent:null,depth:0,raw:t,wrap:false,name:''};render();break}
  case'pq-one':{const q=pasteQ;pasteQ=null;render();const x=document.getElementById(q.target);if(x){x.value=q.items.map(i=>i.t).join(' ').slice(0,300);x.focus()}break}
  case'pq-go':{const q=pasteQ;if(!q)break;const w=$('#pq-wrap'),nm=$('#pq-name');const wrap=w&&w.checked,name=(nm&&nm.value.trim())||'Notes';pasteQ=null;
   const go=()=>{snap();let made;if(q.target==='capin')made=makeFromList(q.items.map(i=>({...i,d:0})),null,'idea');else if(q.target==='newproj'&&wrap){const r=addItem(name,null,'task',!!set.defShare);made=makeFromList(q.items,r.id);open[r.id]=true;sel=r.id}else made=makeFromList(q.items,q.parent);
@@ -986,6 +1006,8 @@ document.addEventListener('keydown',e=>{const t=e.target;
  if(t.id==='lnk-name'){if(e.key==='Enter'){e.preventDefault();t.blur()}else if(e.key==='Escape'){lnkEd=null;render()}return}
  if(t.id==='renin'){if(e.key==='Enter'){e.preventDefault();endRen(true)}else if(e.key==='Escape'){e.preventDefault();endRen(false)}return}
  if(e.key==='Escape'&&pasteQ){pasteQ=null;render();return}
+ if(e.key==='Escape'&&addQ){addQ=null;render();return}
+ if(t.id==='aq-t'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();aqSave(false);return}
  if(e.key==='Escape'&&lpm){lpm=null;render();return}
  if(e.key==='Escape'&&t.id==='capin'&&document.body.classList.contains('capopen')){document.body.classList.remove('capopen');return}
  if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&!readOnly&&route()==='tasks'&&!t.closest('input,textarea,select')){const id=(t.closest&&t.closest('.row[data-id]')||{}).dataset?.id||sel;if(id){e.preventDefault();if(moveBy(id,e.key==='ArrowUp'?-1:1))setTimeout(()=>{const r=document.querySelector('.row[data-id="'+id+'"]');r&&r.focus()},0)}return}
@@ -1051,7 +1073,7 @@ document.addEventListener('dragend',()=>{dragId=null;clearDrop();document.queryS
 setInterval(paintRem,60000);setInterval(checkAlarms,15000);setTimeout(checkAlarms,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAlarms()});
 setInterval(()=>{if(!tmr)return;const el=document.getElementById('tmrtxt');if(Date.now()>=tmr.end){if(tmr.phase==='work'){chime([660,880,1100]);if(set.brk){tmr={end:Date.now()+set.brk*60e3,phase:'break'};toast('Time for a '+set.brk+' minute break')}else{tmr=null;toast('Time’s up. Nice focus.')}}else{chime([880,660]);tmr=null;toast('Break’s over. Ready for the next one?')}render();return}if(el)el.textContent=tmrText()},1000);
 
-render();connect();
+readAddUrl();render();connect();
 (async()=>{try{const c=window.claude;if(!c||!c.use)return;const [d,u,s]=await Promise.all([c.use('db'),c.use('user'),c.use('sample')]);db=d;user=u;sample=s;if(user&&user.id){try{uid=await user.id()}catch(e){}}
  if(user&&user.can){try{canWrite=await user.can('data.write')}catch(e){}}
  await connect();loadNames()}catch(e){render()}})();
