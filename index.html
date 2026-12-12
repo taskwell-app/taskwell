@@ -51,7 +51,7 @@ nav a[aria-current=page]{background:var(--soft);color:var(--ink)}
 .seg button{border:0;background:transparent;border-radius:7px;padding:6px 14px;min-height:34px;color:var(--mute);font-weight:500}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .cap{display:flex;gap:8px;padding:12px max(3vw,16px);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.cap input{flex:1 1 260px}
+.cap input{flex:1 1 220px}
 .sum{padding:18px max(3vw,16px) 0}
 h1{font:700 32px/1.05 'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;margin:0}
 .sumrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:end;margin-top:12px}
@@ -289,7 +289,10 @@ body:has(.mbar) .toast{bottom:84px}
  .rem{flex-wrap:nowrap;padding:4px 6px 4px 10px;font-size:13px;margin-top:6px}.rem .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rem .dlong{display:none}.rem .dshort{display:inline}
  .day.noplan .dlist,.day.noplan .load{display:none}.day.noplan header{border-bottom:0;padding:5px 10px}.day.noplan{opacity:.75;min-height:0!important}
 }
-.capfab{display:none;position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:14;width:52px;height:52px;border-radius:50%;border:0;background:var(--o);color:#fff;font-size:28px;line-height:1;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+.fabs{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:14;display:flex;flex-direction:column;align-items:center;gap:10px}
+.capfab{display:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--o);color:#fff;place-items:center;align-content:center;gap:1px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;padding:0}.capfab span{font:600 10px/1 system-ui,sans-serif}
+.capfab.sm{width:46px;height:46px;background:var(--card);color:var(--o);border:1px solid var(--line)}.capfab.sm svg{width:18px;height:18px}
+.capseg{display:inline-flex;flex:none}.capm{display:inline-flex;align-items:center;gap:5px}.capm svg{flex:none}
 body:has(.mbar) .capfab,body:has(.det) .capfab,body:has(.sheet) .capfab{display:none!important}
 .nxmore{display:none}.dshort{display:none}
 .tag.plan{background:color-mix(in srgb,var(--o) 16%,transparent);color:light-dark(#b4500f,#ffa463);font-weight:600}
@@ -370,9 +373,9 @@ label.inl{display:flex;gap:10px;align-items:center;min-height:40px}
   <span class="brand">Taskwell</span>
   <nav id="nav"><a href="#overview" id="n-overview"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 3v9h9M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Overview</span></a><a href="#ideas" id="n-ideas"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Ideas</span></a><a href="#tasks" id="n-tasks"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tasks</span></a><a href="#calendar" id="n-calendar"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Calendar</span></a><a href="#templates" id="n-templates"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Templates</span></a><a href="#assistant" id="n-assistant"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4zM8 10h.01M12 10h.01M16 10h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Assistant</span></a><a href="#settings" id="n-settings" aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="mlbl">Settings</span></a></nav>
 </div>
-<form class="cap" id="capf"><input class="f" id="capin" autocomplete="off" placeholder="Capture an idea and press Enter" aria-label="New idea"><button class="btn" type="button" id="aibtn" data-a="ai-cap" hidden>Write it up with AI</button></form>
+<form class="cap" id="capf"><div class="seg capseg" role="group" aria-label="Add as"><button type="button" class="capm" data-a="capmode" data-m="idea" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Idea</button><button type="button" class="capm" data-a="capmode" data-m="task" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Task</button></div><input class="f" id="capin" autocomplete="off" placeholder="Capture an idea and press Enter" aria-label="New idea"><button class="btn" type="button" id="aibtn" data-a="ai-cap" hidden>Write it up with AI</button></form>
 <div id="main"><p class="pane mute">Loading…</p></div>
-<button class="capfab" data-a="capfab" aria-label="Capture an idea" title="Capture an idea">+</button>
+<div class="fabs"><button class="capfab sm" data-a="capfab" data-m="idea" aria-label="Add an idea" title="Add an idea"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Idea</span></button><button class="capfab" data-a="capfab" data-m="task" aria-label="Add a task" title="Add a task"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>Task</span></button></div>
 <footer id="foot"></footer>
 <script>
 {
@@ -399,7 +402,7 @@ function srt(l){const b=set.sortBy;if(!b)return l;const dv=n=>DFW[n.df]||0,du=n=
 
 let S={items:[],tpl:[]},db=null,user=null,uid=null,sample=null,privRef=null,shRef=null,unsubs=[],loadT=null,canWrite=null,privData=null,shData=null,lastPriv='',lastSh='';
 let status='Saved on this device only',readOnly=false,pending=false,saving=false,again=false,saveT=null;
-let fx=ls.get('fx',''),LO=0,addUnder=null,sel=null,open=ls.get('open2',{}),skip=[],prev=null,undoStack=[],toastT=null,aiBusy=false,priv0=false,sh0=false;
+let fx=ls.get('fx',''),capMode=ls.get('capMode','idea'),LO=0,addUnder=null,sel=null,open=ls.get('open2',{}),skip=[],prev=null,undoStack=[],toastT=null,aiBusy=false,priv0=false,sh0=false;
 let set=Object.assign({cel:'confetti',cap:3,hideDone:false,remOn:false,remTime:'09:00',dueDays:1,quiet:false,qFrom:'21:00',qTo:'07:00',goal:3,rwGoal:20,rwPrize:'',rwStart:0,openOn:'overview',work:0,brk:5,upN:1,theme:'system',size:'m',cb:false,openDepth:0,ai:true,aiMode:'all',aiDetail:'normal',kid:false,kidPin:'',defShare:false,name:'',wprog:false,kidStyle:'kid',autoArc:0,sortBy:'',introOff:{},openNew:false},ls.get('set',{}));
 if(ls.get('set',{}).cheer===false&&!ls.get('set',{}).cel)set.cel='none';
 if(set.openOn==='focus')set.openOn='tasks';
@@ -552,7 +555,7 @@ const IDEAS_IC='<svg class="ic" width="20" height="20" viewBox="0 0 24 24" aria-
 function render(){applyDisplay();if(rollover()|autoArchive())setTimeout(save,0);const r=route();const na=$('#n-assistant');if(na)na.style.display=set.ai===false||(!sample&&!window.claude)?'none':'';
  for(const a of document.querySelectorAll('#nav a')){if(a.id==='n-'+r)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  $('#n-ideas').innerHTML=IDEAS_IC+'<span>Ideas</span>'+(ideas().length?' <span class="count">'+ideas().length+'</span>':'');
- $('#aibtn').hidden=!aiOn();
+ $('#aibtn').hidden=!aiOn();if(typeof setCapMode==='function')setCapMode(capMode);
  const ae=document.activeElement,keep=ae&&ae.id&&ae.tagName==='INPUT'?{id:ae.id,s:ae.selectionStart}:null;
  $('#main').innerHTML=set.kid&&!grown?vKids()+vPin()+vAlarm():(set.kid?'<div class="gbar"><div class="rem"><span class="t">'+(set.kidStyle==='me'?'Full view':'Grown-up view')+'</span><button class="btn sm" data-a="k-back">'+(set.kidStyle==='me'?'Back to simple view':'Back to kid view')+'</button></div></div>':'')+'<div id="rembox"></div>'+(prev?vPrev():'')+({overview:vOverview,tasks:vTasks,calendar:vCal,finished:vFinished,ideas:vInbox,templates:vTemplates,assistant:vAssistant,settings:vSettings}[r])()+vMv()+vGate()+vCdel()+vMbar()+vLpm()+vAlarm()+vPaste()+vAddQ();
  if(keep){const el=document.getElementById(keep.id);if(el&&el.tagName==='INPUT'){el.focus();try{el.setSelectionRange(keep.s,keep.s)}catch(e){}}}
@@ -703,7 +706,7 @@ function parseList(txt){const raw=String(txt).replace(/\r/g,'').split('\n'),rows
  const lv=[...new Set(rows.map(r=>r.ws))].sort((a,b)=>a-b);let prev=-1;
  return rows.map(r=>{let d=lv.indexOf(r.ws);if(d>prev+1)d=prev+1;prev=d;let t=r.t,note='';if(t.length>300){const cut=t.slice(0,280);t=cut.slice(0,Math.max(cut.lastIndexOf(' '),200))+'…';note=r.t}return{t,d,note,done:r.done}})}
 function makeFromList(items,parent,kind){const stack=[parent||null],made=[];for(const it of items){const p=stack[Math.min(it.d,stack.length-1)];const n=addItem(it.t,kind==='idea'?null:p,kind==='idea'?'idea':'task');if(it.note)n.note=it.note;if(it.done&&kind!=='idea')setSt(n,'done');made.push(n);stack.length=Math.min(it.d,stack.length-1)+1;stack.push(n.id);if(p)open[p]=true}ls.set('open2',open);return made}
-function vPaste(){if(!pasteQ)return '';const q=pasteQ,N=q.items.length,nest=q.items.some(i=>i.d>0),root=q.target==='newproj',idea=q.target==='capin';
+function vPaste(){if(!pasteQ)return '';const q=pasteQ,N=q.items.length,nest=q.items.some(i=>i.d>0),root=q.target==='newproj',idea=q.target==='capin'&&!q.task;
  const where=idea?'ideas':root?'level 1 tasks':'tasks inside “'+esc((byId(q.parent)||{t:''}).t.slice(0,40))+'”';
  return '<div class="mbg" data-a="pq-x"><div class="mdl" role="dialog" aria-modal="true" aria-label="Pasted list" data-a="noop"><header><h2>Make '+N+' '+(idea?'ideas':'tasks')+' from this list?</h2><span class="mute small">One for each line'+(nest&&!idea?'. Indented lines go inside the line above.':'.')+'</span></header>'
  +'<div class="pql">'+q.items.slice(0,40).map(i=>'<div class="pqr" style="padding-left:'+(idea?0:i.d*18)+'px"><span class="lv" style="--c:'+lvc((root?(q.wrap?1:0):(q.depth||0)+1)+(idea?0:i.d))+'">'+(idea?'•':(root?(q.wrap?2:1):(q.depth||0)+2)+i.d)+'</span><span>'+esc(i.t)+(i.note?' <span class="mute small">(full text in notes)</span>':'')+'</span></div>').join('')+(N>40?'<p class="mute small">…and '+(N-40)+' more</p>':'')+'</div>'
@@ -857,7 +860,7 @@ async function aiSplit(id){const n=byId(id);if(!sample||!n||aiBusy)return;aiBusy
 function applyTpl(tid,target,each){const t=allTpl().find(x=>x.id===tid);if(!t)return;snap();const n=target?byId(target):null;
  if(!n){const r=addItem(t.name,null);addSteps(t.steps,r.id)}else if(each&&kids(n.id).length){for(const c of kids(n.id))addSteps(t.steps,c.id)}else addSteps(t.steps,n.id);
  if(n)open[n.id]=true;save();toast('Added '+t.name,true)}
-const RO_OK=['aq-x','gofin','al-x','al-snz','al-open','notify','k-det','kd-x','k-edit','nxmore','capfab','introx','sortoff','pickdf','wk','sel-cal','export','cdel-x','view','tplrestore','remdis','g-x','k-grown','k-back','pin-go','pin-x','tmr','newjar','noop','mv-x','mv-tog','openp','tog','sel','close','skip','fx','hidedone','copytpl','tplx','pv-x','ask','chatclear','newtpl'];
+const RO_OK=['aq-x','gofin','al-x','al-snz','al-open','notify','k-det','kd-x','k-edit','nxmore','capfab','capmode','introx','sortoff','pickdf','wk','sel-cal','export','cdel-x','view','tplrestore','remdis','g-x','k-grown','k-back','pin-go','pin-x','tmr','newjar','noop','mv-x','mv-tog','openp','tog','sel','close','skip','fx','hidedone','copytpl','tplx','pv-x','ask','chatclear','newtpl'];
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');const row=e.target.closest('.row');
  if(lpFired){lpFired=false;e.preventDefault();return}
  if(e.target.id==='renin')return;
@@ -890,8 +893,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');cons
  case'aq-list':{const x=$('#aq-t'),t=x?x.value:addQ.t,items=parseList(t);if(items.length<2){aqSave(false);break}addQ=null;pasteQ={target:'capin',items,parent:null,depth:0,raw:t,wrap:false,name:''};render();break}
  case'pq-one':{const q=pasteQ;pasteQ=null;render();const x=document.getElementById(q.target);if(x){x.value=q.items.map(i=>i.t).join(' ').slice(0,300);x.focus()}break}
  case'pq-go':{const q=pasteQ;if(!q)break;const w=$('#pq-wrap'),nm=$('#pq-name');const wrap=w&&w.checked,name=(nm&&nm.value.trim())||'Notes';pasteQ=null;
-  const go=()=>{snap();let made;if(q.target==='capin')made=makeFromList(q.items.map(i=>({...i,d:0})),null,'idea');else if(q.target==='newproj'&&wrap){const r=addItem(name,null,'task',!!set.defShare);made=makeFromList(q.items,r.id);open[r.id]=true;sel=r.id}else made=makeFromList(q.items,q.parent);
-   const x=document.getElementById(q.target);if(x)x.value='';save();toast('Made '+made.length+(q.target==='capin'?' ideas':' tasks'),true)};
+  const go=()=>{snap();let made;if(q.target==='capin'&&!q.task)made=makeFromList(q.items.map(i=>({...i,d:0})),null,'idea');else if(q.target==='newproj'&&wrap){const r=addItem(name,null,'task',!!set.defShare);made=makeFromList(q.items,r.id);open[r.id]=true;sel=r.id}else made=makeFromList(q.items,q.parent);
+   const x=document.getElementById(q.target);if(x)x.value='';save();toast('Made '+made.length+(q.target==='capin'&&!q.task?' ideas':' tasks'),true)};
   if(q.target==='newproj'){const add=wrap?1:q.items.filter(i=>i.d===0).length;if(set.cap>0&&activeRoots().length+add>set.cap){capCheck(go)}else go()}else go();break}
  case'ratx':{const n=byId(id);if(!n)break;snap();delete n.rat;delete n.ral;save();break}
  case'al-done':{const n=byId(id);alarm=null;stopRing();if(n&&!kids(n.id).length&&stOf(n)!=='done'){toggleDone(id);setTimeout(burst,30)}else render();break}
@@ -900,7 +903,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');cons
  case'al-x':if(e.target===el){alarm=null;stopRing();render()}break;
  case'notify':try{Notification.requestPermission().then(()=>render())}catch(x){}break;
  case'nxmore':nxMore=!nxMore;render();break;
- case'capfab':document.body.classList.toggle('capopen');if(document.body.classList.contains('capopen')){window.scrollTo(0,0);setTimeout(()=>$('#capin').focus(),0)}break;
+ case'capfab':{const m=el.dataset.m||'idea',was=document.body.classList.contains('capopen')&&capMode===m;setCapMode(m);document.body.classList.toggle('capopen',!was);if(!was){window.scrollTo(0,0);setTimeout(()=>$('#capin').focus(),0)}break}
+ case'capmode':{setCapMode(el.dataset.m);setTimeout(()=>$('#capin').focus(),0);break}
  case'pickdf':{const v=el.dataset.v;if(nxPref===v){nxPref='';render();break}const has=roots().filter(r=>!r.park).flatMap(r=>lvs(r.id)).some(x=>stOf(x)!=='done'&&dfOf(x)===v);if(!has){toast('No '+DFL[v].toLowerCase()+' tasks yet. Tap a task’s details to flag one.');break}nxPref=v;skip=[];render();break}
  case'df':{const n=byId(id);if(!n)return;snap();const o=['','e','m','h'],v=o[(o.indexOf(n.df||'')+1)%4];if(v)n.df=v;else delete n.df;save();break}
  case'dfset':{const n=byId(id);if(!n)return;snap();const v=el.dataset.v;if(v)n.df=v;else delete n.df;save();break}
@@ -1007,7 +1011,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='cal-q'){calQ=t.value;render()}});
 document.addEventListener('dblclick',e=>{const tt=e.target.closest&&e.target.closest('.row .tt'),row=tt&&tt.closest('.row[data-id]');if(row&&!readOnly&&!selMode&&ren!==row.dataset.id)startRen(row.dataset.id)});
 document.addEventListener('paste',e=>{const t=e.target;if(readOnly||!t||!['newproj','subin','d-add','capin'].includes(t.id))return;const txt=(e.clipboardData||window.clipboardData).getData('text');if(!txt||!/\n\s*\S/.test(txt.trim()))return;const items=parseList(txt);if(items.length<2)return;e.preventDefault();
- const parent=t.id==='subin'?addUnder:t.id==='d-add'?sel:null;pasteQ={target:t.id,items,parent,depth:parent?trail(parent).length:0,raw:txt,wrap:t.id==='newproj'&&items.length>3,name:t.id==='newproj'?(t.value.trim()||'Notes '+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})):''};render()});
+ const capT=t.id==='capin'&&capMode==='task',parent=t.id==='subin'?addUnder:t.id==='d-add'?sel:capT&&fxN()?fx:null;pasteQ={target:t.id,task:capT,items,parent,depth:parent?trail(parent).length:0,raw:txt,wrap:t.id==='newproj'&&items.length>3,name:t.id==='newproj'?(t.value.trim()||'Notes '+new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})):''};render()});
 document.addEventListener('focusout',e=>{if(e.target.id==='lnk-name'&&lnkEd){const n=byId(lnkEd.id),l=n&&n.links&&n.links[lnkEd.i];lnkEd=null;if(l){const v=e.target.value.trim();if(v!==(l.t||lnkKind(l.u).d)){snap();l.t=v===lnkKind(l.u).d?'':v.slice(0,120);save();return}}render();return}if(e.target.id==='renin'&&ren)setTimeout(()=>{if(ren&&document.activeElement&&document.activeElement.id!=='renin')endRen(true)},0)});
 document.addEventListener('keydown',e=>{const t=e.target;
  if(e.key==='Enter'&&t.id==='newproj'&&fxN()){e.preventDefault();const v=t.value.trim();if(!v||readOnly)return;t.value='';snap();addItem(v,fx);open[fx]=true;save();setTimeout(()=>{const a=$('#newproj');a&&a.focus()},0);return}
@@ -1042,7 +1046,11 @@ document.addEventListener('keydown',e=>{const t=e.target;
  if(e.key==='Enter'){sel=id;render()}else if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){setFx(id);return}else if(e.key==='ArrowRight'&&has){open[id]=true;render()}else if(e.key==='ArrowLeft'&&has){open[id]=false;render()}else if(e.key===' '&&!has){e.preventDefault();toggleDone(id)}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const rs=[...document.querySelectorAll('.row')],i=rs.indexOf(row),nx=rs[i+(e.key==='ArrowDown'?1:-1)];nx&&nx.focus();return}else return;
  const r=document.querySelector('.row[data-id="'+CSS.escape(id)+'"]');r&&r.focus()});
 $('#capf').addEventListener('submit',()=>setTimeout(()=>{if(!$('#capin').value)document.body.classList.remove('capopen')},0));
-$('#capf').addEventListener('submit',e=>{e.preventDefault();const v=$('#capin').value.trim();if(!v)return;if(readOnly){toast('You can look but not change this list');return}snap();addItem(v,null,'idea',set.defShare);$('#capin').value='';save();toast('Added to Ideas',true)});
+$('#capf').addEventListener('submit',e=>{e.preventDefault();const v=$('#capin').value.trim();if(!v)return;if(readOnly){toast('You can look but not change this list');return}
+ if(capMode==='task'){const f=fxN();$('#capin').value='';if(f){snap();addItem(v,f.id);open[f.id]=true;save();toast('Added inside “'+f.t.slice(0,40)+'”',true)}else capCheck(()=>{snap();addItem(v,null,'task',set.defShare);save();toast('Added to Tasks',true)},v);return}
+ snap();addItem(v,null,'idea',set.defShare);$('#capin').value='';save();toast('Added to Ideas',true)});
+function setCapMode(m){capMode=m==='task'?'task':'idea';ls.set('capMode',capMode);const i=$('#capin'),t=capMode==='task',f=t&&fxN();if(i){i.placeholder=t?(f?'New task inside “'+f.t.slice(0,30)+'”, then Enter':'Add a task and press Enter'):'Capture an idea and press Enter';i.setAttribute('aria-label',t?'New task':'New idea')}document.querySelectorAll('.capm').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===capMode)))}
+setCapMode(capMode);
 document.addEventListener('submit',e=>{if(e.target.classList&&e.target.classList.contains('addf')){e.preventDefault();const i=e.target.querySelector('input');if(i){i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));setTimeout(()=>{const x=document.getElementById(i.id);x&&x.focus()},0)}return}if(e.target.id==='chatf'){e.preventDefault();const i=$('#chatin');const v=i.value;i.value='';ask(v)}});
 addEventListener('hashchange',render);
 function placeAt(id,tid,pos){const it=byId(id),tg=byId(tid);if(!it||!tg||id===tid||subtree(id).includes(tid))return;if(pos==='in'){moveInto(id,tid);return}
