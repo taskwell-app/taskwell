@@ -718,10 +718,26 @@ function vPaste(){if(!pasteQ)return '';const q=pasteQ,N=q.items.length,nest=q.it
 let addQ=null;
 function readAddUrl(){try{const u=new URL(location.href),P=u.searchParams,keys=['add','text','title','url','src'];if(!keys.some(k=>P.has(k)))return;
  let t=(P.get('add')||P.get('text')||'').trim(),ti=(P.get('title')||'').trim(),url=(P.get('url')||'').trim();const src=(P.get('src')||'').trim().slice(0,60);
- if(!url){const m=t.match(/https?:\/\/\S+/);if(m){url=m[0];const rest=t.replace(m[0],'').trim();t=rest}}
- if(!t)t=ti;if(!t&&url)t=url;
  keys.forEach(k=>P.delete(k));try{history.replaceState(null,'',u.pathname+(P.toString()?'?'+P:'')+u.hash)}catch(x){}
- if(!t)return;addQ={t:t.slice(0,5000),url:okUrl(url)?url.slice(0,2000):'',src:src||(ti&&ti!==t?ti.slice(0,60):'')}}catch(e){}}
+ addQ=aqMake(t,ti,url,src)}catch(e){}}
+function aqMake(t,ti,url,src){t=String(t||'').trim();ti=String(ti||'').trim();url=String(url||'').trim();
+ if(!url){const m=t.match(/https?:\/\/\S+/);if(m){url=m[0];t=t.replace(m[0],'').trim()}}
+ if(!t)t=ti;if(!t&&url)t=url;if(!t)return null;
+ return{t:t.slice(0,5000),url:okUrl(url)?url.slice(0,2000):'',src:String(src||'').trim().slice(0,80)||(ti&&ti!==t?ti.slice(0,60):'')}}
+// Desktop app hooks: the Windows app calls these when a shortcut is pressed.
+window.twAdd=function(o){o=o||{};if(readOnly)return;const q=aqMake(o.t,o.title,o.url,o.src);if(!q)return;addQ=q;render();setTimeout(()=>{const x=$('#aq-t');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},0)};
+const DOW=['sun','mon','tue','wed','thu','fri','sat'];
+function qDay(w){w=w.toLowerCase();const d=new Date();if(w==='today')return today();if(w==='tomorrow'||w==='tmrw'){d.setDate(d.getDate()+1)}else{const i=DOW.indexOf(w.slice(0,3));if(i<0)return null;let k=(i-d.getDay()+7)%7;if(!k)k=7;d.setDate(d.getDate()+k)}
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function qFind(w){w=w.trim().toLowerCase();if(!w)return null;const c=S.items.filter(n=>n.k!=='idea'&&!isArc(n)&&String(n.t).toLowerCase().includes(w));if(!c.length)return null;
+ return c.find(n=>n.t.toLowerCase()===w)||c.sort((a,b)=>a.t.length-b.t.length)[0]}
+window.twQuick=function(raw){if(readOnly)return 'You can look but not change this list';let t=' '+String(raw||'').trim()+' ',df='',plan='',into='';
+ t=t.replace(/\s!(e|easy|m|med|medium|h|hard)(?=\s)/ig,(m,a)=>{df=a[0].toLowerCase();return ' '});
+ t=t.replace(/\s@([a-z]+)(?=\s)/ig,(m,a)=>{const k=qDay(a);if(!k)return m;plan=k;return ' '});
+ t=t.replace(/\s>([^!@>]+)/,(m,a)=>{into=a.trim();return ' '});
+ t=t.replace(/\s+/g,' ').trim();if(!t)return 'Type something to add';
+ snap();const par=into?qFind(into):null;const n=addItem(t,par?par.id:null,par?'task':'idea',par?undefined:set.defShare);if(df)n.df=df;if(plan)n.plan=plan;if(par){trail(n.id).forEach(x=>open[x.id]=true);ls.set('open2',open)}save();
+ const msg=par?'Added inside “'+par.t.slice(0,40)+'”':into?'No task called “'+into.slice(0,30)+'”, so it’s in Ideas':'Added to Ideas';toast(msg,true);return msg};
 function aqFrom(q){if(q.src)return q.src;try{return new URL(q.url).hostname.replace(/^www\./,'')}catch(e){return ''}}
 function vAddQ(){if(!addQ)return '';const q=addQ,N=parseList(q.t).length,from=aqFrom(q),rows=Math.min(8,Math.max(2,q.t.split('\n').length));
  return '<div class="mbg" data-a="aq-x"><div class="mdl" role="dialog" aria-modal="true" aria-label="Add to Taskwell" data-a="noop"><header><h2>Add to Taskwell</h2>'+(from?'<span class="mute small">From '+esc(from)+'</span>':'')+'</header>'
