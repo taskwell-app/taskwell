@@ -468,7 +468,8 @@ function syncFile(){syncTrack();const tomb=ls.get('sync.tomb',{})||{},cut=Date.n
 async function syncSend(){const d=syncFile(),js=JSON.stringify(d),st=new Date(),nm='taskwell-sync-'+(devName()==='phone'?'phone':'computer')+'-'+today()+'-'+pad(st.getHours())+pad(st.getMinutes())+'.json';
  ls.set('sync.sent',Date.now());
  if(isDesk()){try{await window.__TAURI__.core.invoke('sync_send',{json:js,name:nm});render();toast('Sync file saved in Downloads. Send it to your phone: right-click it and pick Share, or drag it into Slack or Drive.');return}catch(e){}}
- const f=new File([js],nm,{type:'application/json'});
+ // Android only shares some file types (not .json), so the shared copy is a .txt file.
+ const f=new File([js],nm.replace(/\.json$/,'.txt'),{type:'text/plain'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Taskwell sync'});render();toast('Sent. On the other device, open Taskwell and get it.');return}catch(e){if(e&&e.name==='AbortError'){render();return}}}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([js],{type:'application/json'}));a.download=nm;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);render();toast('Sync file saved to your downloads. Move it to the other device and get it there.')}
 // Merge another device's sync file into this one. Returns a short summary, or '' if it isn't a sync file.
@@ -1190,7 +1191,7 @@ setInterval(paintRem,60000);setInterval(checkAlarms,15000);setTimeout(checkAlarm
 setInterval(()=>{if(!tmr)return;const el=document.getElementById('tmrtxt');if(Date.now()>=tmr.end){if(tmr.phase==='work'){chime([660,880,1100]);if(set.brk){tmr={end:Date.now()+set.brk*60e3,phase:'break'};toast('Time for a '+set.brk+' minute break')}else{tmr=null;toast('Time’s up. Nice focus.')}}else{chime([880,660]);tmr=null;toast('Break’s over. Ready for the next one?')}render();return}if(el)el.textContent=tmrText()},1000);
 
 document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')&&!window.claude)e.preventDefault()});
-document.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||window.claude)return;e.preventDefault();if(!/\.json$/i.test(f.name)){toast('Drop a Taskwell sync or backup file here');return}const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(x){toast('That file isn’t a Taskwell file');return}if(d&&d.kind==='sync')syncMerge(d);else importData(f)};r.readAsText(f)});
+document.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||window.claude)return;e.preventDefault();if(!/\.(json|txt)$/i.test(f.name)){toast('Drop a Taskwell sync or backup file here');return}const r=new FileReader();r.onload=()=>{let d;try{d=JSON.parse(r.result)}catch(x){toast('That file isn’t a Taskwell file');return}if(d&&d.kind==='sync')syncMerge(d);else importData(f)};r.readAsText(f)});
 readAddUrl();render();connect();syncTrack();readSyncInbox();
 (async()=>{try{const c=window.claude;if(!c||!c.use)return;const [d,u,s]=await Promise.all([c.use('db'),c.use('user'),c.use('sample')]);db=d;user=u;sample=s;if(user&&user.id){try{uid=await user.id()}catch(e){}}
  if(user&&user.can){try{canWrite=await user.can('data.write')}catch(e){}}
