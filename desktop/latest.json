@@ -1,0 +1,11 @@
+{
+  "version": "0.3.0",
+  "notes": "Snip to task, read text from screen, add inside the Focus task, changeable shortcuts, self-update.",
+  "pub_date": "2026-12-13T06:50:52Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRZy9YdjdGSzEyOXhsSnVBT1FEdGZyczcwYks2S1NzanFUdWFUcGlGY3NseHVoT21RdEZDN2NycFlMZWEwTTJkTnRQQkp1WEJLdGJsc2lQZHluYWVKRGhqRGludzQrRHdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTQ0NjQyCWZpbGU6VGFza3dlbGxfMC4zLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjAuMy4wClF5dFZFa2h6UWtlM2NOK3Fkam55WFF4b0g3UVR4SnhUalpmSGd2bCtCRGJXcTdFTTdQZDZLRFVlZ2xmdUF3RHlJZTQ1Z2dhS1MreFV3UU1saGR3WkFBPT0K",
+      "url": "https://taskwell-app.github.io/taskwell/desktop/Taskwell_0.3.0_x64-setup.exe"
+    }
+  }
+}
